@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo en vivo · Carga Lista</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/carga.css">
+<style>
+  body { background: #e9e6de; }
+  .escena { display: grid; grid-template-columns: minmax(0, 1.35fr) 340px minmax(0, 1fr); gap: 1rem; padding: 1rem; align-items: start; }
+  @media (max-width: 1180px) { .escena { grid-template-columns: minmax(0, 1fr) 340px; } .col-api { grid-column: 1 / -1; } }
+  @media (max-width: 760px) { .escena { grid-template-columns: minmax(0, 1fr); } }
+  .marco { background: #fff; border-radius: var(--radio); box-shadow: var(--sombra); overflow: hidden; }
+  .marco h2 { font-size: .9rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tinta-3); margin: 0; padding: .7em 1em; border-bottom: 1px solid #ece9e1; display: flex; gap: .5em; align-items: center; }
+  .marco iframe { display: block; width: 100%; border: 0; }
+  .pantalla-bomba iframe { height: 560px; }
+  .telefono { width: 340px; max-width: 100%; margin: 0 auto; background: #10171d; border-radius: 42px; padding: 14px; box-shadow: var(--sombra); }
+  .telefono iframe { display: block; width: 100%; height: 680px; border: 0; border-radius: 30px; background: #fff; }
+  .telefono-et { text-align: center; font-size: .85rem; color: var(--tinta-3); margin-top: .5em; }
+  .col-api .marco { padding-bottom: .6em; }
+  .col-api .feed { padding: .8em; max-height: 640px; overflow-y: auto; }
+  .intro { padding: 1rem 1rem 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; }
+  @media (max-width: 760px) { .intro { grid-template-columns: minmax(0, 1fr); } }
+  .intro h1 { font-size: 1.5rem; margin: 0; }
+  .flujo { display: flex; gap: .5em; flex-wrap: wrap; margin-top: .5em; font-size: .9rem; }
+  .flujo span { background: #fff; border-radius: 999px; padding: .3em .8em; border: 1px solid var(--linea); }
+  .selector { display: flex; gap: .4em; align-items: center; }
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="/"><span id="logo"></span> Carga Lista</a>
+  <div class="der"><a href="/panel">Panel del gerente</a></div>
+</header>
+<section class="intro">
+  <div>
+    <h1>Demo en vivo: la bomba se libera cuando el banco confirma</h1>
+    <div class="flujo" aria-label="Flujo">
+      <span>1 · El cliente pide en su celular</span><span>2 · pey manda la solicitud CoDi® (POST /codi/pn)</span>
+      <span>3 · El banco confirma (webhook firmado)</span><span>4 · La bomba despacha</span>
+    </div>
+  </div>
+  <div class="selector"><label for="n" style="margin:0">Bomba</label>
+    <select id="n" style="width:auto;min-height:44px"></select></div>
+</section>
+<div id="aviso" style="padding: 0 1rem"></div>
+<main class="escena">
+  <section class="marco pantalla-bomba"><h2>Pantalla de la bomba</h2><iframe id="f-bomba" title="Pantalla de la bomba"></iframe></section>
+  <section><div class="telefono"><iframe id="f-cel" title="Celular del cliente"></iframe></div>
+    <p class="telefono-et">Celular del cliente (lo mismo que abre la calcomanía)</p></section>
+  <section class="col-api"><div class="marco"><h2>Llamadas a la API de pey <span class="chip chip-verde" id="vivo"><span class="punto vivo"></span>en vivo</span></h2>
+    <ul class="feed" id="feed"></ul></div></section>
+</main>
+<script src="/comun.js"></script>
+<script>
+'use strict';
+(async function () {
+  $('#logo').append(iconoBomba(24));
+  let cfg;
+  try { cfg = await api('/api/config'); } catch (e) { cfg = { bombas: 4, peyConfigurado: false }; }
+  const sel = $('#n');
+  for (let i = 1; i <= cfg.bombas; i++) sel.append(el('option', { value: i, text: 'Bomba ' + i }));
+  const n0 = Number(new URLSearchParams(location.search).get('bomba')) || 1;
+  sel.value = String(Math.min(cfg.bombas, Math.max(1, n0)));
+  const cargar = () => { $('#f-bomba').src = '/bomba/' + sel.value; $('#f-cel').src = '/b/' + sel.value; };
+  sel.addEventListener('change', () => { history.replaceState(null, '', '?bomba=' + sel.value); cargar(); });
+  cargar();
+  const aviso = $('#aviso');
+  if (!cfg.peyConfigurado) aviso.append(el('div', { class: 'aviso aviso-rojo', text: 'Esta estación todavía no tiene su API key de pey: no puede cobrar. Las pantallas lo indican.' }));
+  else if (cfg.simulador) aviso.append(el('div', { class: 'aviso aviso-ambar', text: 'Simulador local: los cobros no son reales (solo en la computadora de desarrollo).' }));
+  else aviso.append(el('div', { class: 'aviso aviso-verde', text: 'Cobros reales con CoDi® vía la API de pey. Para probar sin gastar de más, usa “Prueba del jurado: $1”.' }));
+  const vistos = new Set();
+  let primera = true;
+  async function feed() {
+    try {
+      const r = await api('/api/demo/feed');
+      const ul = $('#feed');
+      const f = JSON.stringify(r.feed);
+      if (f === feed.firma) { setTimeout(feed, 2000); return; }
+      feed.firma = f;
+      vaciar(ul);
+      if (!r.feed.length) ul.append(el('li', { class: 'muted', text: 'Aquí aparecen las llamadas a pey en cuanto alguien pide una carga.' }));
+      for (const e of r.feed) {
+        const k = e.ts + e.texto, nuevo = !primera && !vistos.has(k); vistos.add(k);
+        ul.append(el('li', { class: nuevo ? 'nuevo' : '' }, el('div', { class: 'cuando', text: hora(e.ts) }),
+          el('div', null, e.api ? el('span', { class: 'metodo-api' + (e.api.metodo === 'WEBHOOK' ? ' wh' : ''), text: e.api.metodo + ' ' + e.api.ruta }) : null, e.texto),
+          e.api ? el('details', null, el('summary', { text: 'Ver la llamada' }), el('pre', { text: JSON.stringify(e.api, null, 2) })) : null));
+      }
+      primera = false;
+    } catch (e) { $('#vivo').className = 'chip chip-ambar'; }
+    setTimeout(feed, 2000);
+  }
+  feed();
+})();
+</script>
+</body>
+</html>

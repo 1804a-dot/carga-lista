@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carga Lista · la bomba arranca cuando el banco confirma</title>
+<meta name="description" content="Prepago de gasolina con CoDi: el cliente escanea la bomba, autoriza en la app de su banco y la bomba se libera sola.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/carga.css">
+<style>
+  .hero { background: var(--tinta); color: #fff; }
+  .hero .contenedor { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; align-items: center; padding-top: 2.4rem; padding-bottom: 2.6rem; }
+  @media (max-width: 860px) { .hero .contenedor { grid-template-columns: minmax(0, 1fr); } }
+  .hero h1 { font-size: clamp(2rem, 5vw, 3.3rem); letter-spacing: -.03em; }
+  .hero h1 em { font-style: normal; color: var(--ambar); }
+  .hero p.lead { font-size: 1.15rem; color: #d3dde4; max-width: 36em; }
+  .hero .btn-claro { background: transparent; color: #fff; border-color: #50606c; }
+  .hero .btn-claro:hover { border-color: #fff; color: #fff; }
+  .maqueta { background: #0b1117; border-radius: 22px; padding: 1.2rem; box-shadow: 0 30px 60px rgba(0,0,0,.35); border: 1px solid #22303b; }
+  .maqueta .lcd { margin-top: .8rem; }
+  .maqueta .fila-estado { display: flex; justify-content: space-between; align-items: center; color: #b8c4cd; font-size: .95rem; }
+  .bloque { padding: 2.4rem 0 .4rem; }
+  .bloque h2 { font-size: 1.6rem; letter-spacing: -.02em; }
+  .pasos4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  @media (max-width: 900px) { .pasos4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .pasos4 { grid-template-columns: minmax(0, 1fr); } }
+  .paso { background: #fff; border-radius: var(--radio); box-shadow: var(--sombra); padding: 1em 1.1em; }
+  .paso .n { display: inline-grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; background: var(--ambar); font-weight: 800; margin-bottom: .5em; }
+  .paso h3 { font-size: 1.05rem; }
+  .paso p { font-size: .95rem; color: var(--tinta-2); margin: 0; }
+  .api { background: #0f1a22; color: #d6e4ee; border-radius: var(--radio); padding: 1.1em 1.2em; font-family: var(--mono); font-size: .88rem; overflow-x: auto; }
+  .api b { color: #8fd0ff; font-weight: 700; }
+  .api .c { color: #8d9aa4; }
+  .enlaces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+  @media (max-width: 900px) { .enlaces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .enlaces { grid-template-columns: minmax(0, 1fr); } }
+  .enlace { display: block; background: #fff; border-radius: var(--radio); box-shadow: var(--sombra); padding: 1em 1.1em; text-decoration: none; color: var(--tinta); border: 2px solid transparent; }
+  .enlace:hover { border-color: var(--tinta); color: var(--tinta); }
+  .enlace b { display: block; font-size: 1.05rem; margin-bottom: .2em; }
+  .enlace span { font-size: .92rem; color: var(--tinta-2); }
+  footer.pie { padding: 2rem 1rem; text-align: center; font-size: .85rem; color: var(--tinta-3); }
+</style>
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="/"><span id="logo"></span> Carga Lista</a>
+  <div class="der"><span id="estado-pey"></span><a href="/demo">Demo</a><a href="/panel">Panel</a></div>
+</header>
+<section class="hero">
+  <div class="contenedor">
+    <div>
+      <h1>La bomba arranca cuando <em>el banco confirma</em>.</h1>
+      <p class="lead">Prepago de gasolina con CoDi®: el cliente escanea la bomba, autoriza el cobro en la app de su banco y la bomba se libera sola. Sin efectivo, sin terminal y sin “ya te transferí, mira la captura”.</p>
+      <div class="fila-btns" style="margin-top:1.4em">
+        <a class="btn btn-ambar" href="/demo">Ver la demo en vivo</a>
+        <a class="btn btn-claro" href="/b/1">Probar como cliente (bomba 1)</a>
+      </div>
+    </div>
+    <div class="maqueta" aria-hidden="true">
+      <div class="fila-estado"><span>Bomba 2 · Magna</span><span class="chip chip-verde"><span class="punto vivo"></span>Pago confirmado</span></div>
+      <div class="lcd">
+        <div class="fila"><span class="etq">Litros</span><span class="num" id="m-l">0.00 L</span></div>
+        <div class="fila"><span class="etq">Importe</span><span class="num" id="m-p">$0.00</span></div>
+      </div>
+      <p style="color:#b8c4cd;font-size:.9rem;margin:.8em 0 0">El banco confirmó en 9 s · webhook firmado de pey · bomba liberada</p>
+    </div>
+  </div>
+</section>
+<main class="contenedor">
+  <section class="bloque">
+    <h2>Por qué ahora</h2>
+    <p style="max-width:50em">Hacienda anunció a fines de noviembre de 2026 la migración a pagos digitales en las gasolineras. Para muchas estaciones eso significa más terminales, más comisiones y clientes sin tarjeta que se quedan fuera. CoDi® ya está en la app de los bancos: con Carga Lista el cobro llega a la cuenta de la estación y la bomba solo se libera con el pago confirmado por el banco, no con una captura.</p>
+  </section>
+  <section class="bloque">
+    <h2>Cómo funciona</h2>
+    <div class="pasos4">
+      <div class="paso"><div class="n">1</div><h3>Escanea la bomba</h3><p>La calcomanía abre la página de esa bomba. Eliges combustible y monto (“lléneme con $500”).</p></div>
+      <div class="paso"><div class="n">2</div><h3>Te llega el cobro</h3><p>La estación manda una solicitud CoDi® a tu celular con la API de pey. Sin datos: QR CoDi en la pantalla de la bomba.</p></div>
+      <div class="paso"><div class="n">3</div><h3>Autorizas en tu banco</h3><p>El banco confirma y pey avisa con un webhook firmado. Si el webhook tarda, la estación consulta a pey.</p></div>
+      <div class="paso"><div class="n">4</div><h3>La bomba despacha</h3><p>Se libera una sola vez, por los litros pagados. Si el tanque se llena antes, el saldo a favor queda en el panel.</p></div>
+    </div>
+  </section>
+  <section class="bloque">
+    <h2>Lo que hace con la API de pey</h2>
+    <div class="api" role="region" aria-label="Llamadas a la API de pey">
+      <div><b>POST /codi/pn</b> <span class="c">· solicitud de cobro al celular del cliente (monto exacto, vence en 6 min)</span></div>
+      <div><b>POST /codi/qr</b> <span class="c">· QR CoDi por el monto exacto en la pantalla de la bomba (generateImage)</span></div>
+      <div><b>POST /webhooks/pey</b> <span class="c">· codi.pn / codi.qr.payment_received con firma Standard Webhooks y webhook-id deduplicado</span></div>
+      <div><b>GET /transaction/{id}</b> · <b>GET /transaction/codi/qr/{id}</b> <span class="c">· consulta de respaldo cada minuto y al volver de la app del banco</span></div>
+    </div>
+    <p class="muted" style="margin-top:.8em">La bomba se libera con una escritura condicional en DynamoDB: aunque lleguen el webhook y la consulta al mismo tiempo, despacha una sola vez. Un pago que llega tarde o repetido no se pierde: queda como alerta para el despachador.</p>
+  </section>
+  <section class="bloque">
+    <h2>Pruébalo</h2>
+    <div class="enlaces">
+      <a class="enlace" href="/demo"><b>Demo en vivo</b><span>Bomba, celular y llamadas a pey en una sola pantalla.</span></a>
+      <a class="enlace" href="/b/1"><b>Cliente</b><span>Lo que abre la calcomanía de la bomba 1.</span></a>
+      <a class="enlace" href="/bomba/1"><b>Pantalla de la bomba</b><span>QR para el cliente, cobro QR CoDi y despacho en vivo.</span></a>
+      <a class="enlace" href="/panel"><b>Panel del gerente</b><span>Bombas, alertas, ventas y bitácora de pey (con PIN).</span></a>
+    </div>
+    <p style="margin-top:1em"><a href="/calcomania/1">Imprimir la calcomanía de la bomba 1</a></p>
+  </section>
+</main>
+<footer class="pie">Proyecto para el Hackatón pey + CoDi® 2026. Carga Lista no es un producto oficial de pey ni de Banxico; usa la API pública de pey.<br>
+La manguera de la demo es virtual: el cobro es real y el controlador de una bomba física se conecta a <span class="mono">/api/controlador/&lt;n&gt;</span>.</footer>
+<script src="/comun.js"></script>
+<script>
+'use strict';
+(async function () {
+  $('#logo').append(iconoBomba(24));
+  try {
+    const c = await api('/api/config');
+    $('#estado-pey').append(c.peyConfigurado
+      ? el('span', { class: 'chip chip-verde' }, el('span', { class: 'punto' }), c.simulador ? 'Simulador local' : 'Cobrando con pey')
+      : el('span', { class: 'chip chip-ambar', text: 'Falta la API key de pey' }));
+  } catch (e) { /* la portada funciona sin config */ }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('#m-l').textContent = '20.59 L'; $('#m-p').textContent = '$500.00'; return; }
+  let t0 = performance.now();
+  (function anim(t) {
+    const f = ((t - t0) / 9000) % 1.25, k = Math.min(1, f);
+    $('#m-l').textContent = (20.59 * k).toFixed(2) + ' L';
+    $('#m-p').textContent = '$' + (500 * k).toFixed(2);
+    requestAnimationFrame(anim);
+  })(t0);
+})();
+</script>
+</body>
+</html>

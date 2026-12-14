@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calcomanía de la bomba · Carga Lista</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/carga.css">
+<style>
+  body { background: #e9e6de; }
+  .hoja { width: 105mm; min-height: 148mm; margin: 1.5rem auto; background: #fff; border-radius: 6mm; overflow: hidden; box-shadow: var(--sombra);
+    display: flex; flex-direction: column; }
+  .franja { background: var(--tinta); color: #fff; padding: 6mm 7mm 5mm; }
+  .franja .n { font-size: 15mm; font-weight: 900; line-height: 1; display: flex; align-items: center; gap: 3mm; }
+  .franja .n svg { color: var(--ambar); }
+  .franja .t { font-size: 5mm; font-weight: 700; margin-top: 2mm; }
+  .cuerpo { padding: 6mm 7mm; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3mm; }
+  .qr { width: 58mm; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .pasos { font-size: 3.4mm; color: var(--tinta-2); text-align: left; margin: 0; padding-left: 5mm; }
+  .url { font-family: var(--mono); font-size: 3.2mm; color: var(--tinta-2); word-break: break-all; }
+  .pie { background: var(--ambar); color: #1c1600; font-weight: 800; text-align: center; padding: 3mm; font-size: 3.8mm; }
+  .acciones { text-align: center; margin: 1rem; }
+  @media print { body { background: #fff; } .acciones { display: none; } .hoja { box-shadow: none; margin: 0 auto; } }
+</style>
+</head>
+<body>
+<div class="acciones"><button class="btn" type="button" onclick="print()">Imprimir</button> <a class="btn btn-claro" href="/">Inicio</a></div>
+<article class="hoja" aria-label="Calcomanía para la bomba">
+  <div class="franja"><div class="n" id="num"></div><div class="t">Paga aquí con CoDi®</div></div>
+  <div class="cuerpo">
+    <div class="qr" id="qr"></div>
+    <ol class="pasos">
+      <li>Escanea con la cámara de tu celular.</li>
+      <li>Elige combustible, monto y escribe tu celular.</li>
+      <li>Autoriza en la app de tu banco: la bomba arranca sola.</li>
+    </ol>
+    <div class="url" id="url"></div>
+  </div>
+  <div class="pie" id="estacion">Sin efectivo · sin tarjeta</div>
+</article>
+<script src="/vendor/qrcode-generator-1.4.4.js"></script>
+<script src="/comun.js"></script>
+<script>
+'use strict';
+(async function () {
+  const n = numBombaDeRuta();
+  $('#num').append(iconoBomba(48), 'Bomba ' + n);
+  try {
+    const r = await api('/api/calcomania/' + n);
+    $('#qr').append(qrSvg(r.url, 1));
+    $('#url').textContent = r.url.replace(/^https?:\/\//, '');
+    $('#estacion').textContent = r.estacion + ' · sin efectivo · sin tarjeta';
+    document.title = `Calcomanía bomba ${n} · ${r.estacion}`;
+  } catch (e) { $('#qr').append(el('p', { class: 'aviso aviso-rojo', text: e.message })); }
+})();
+</script>
+</body>
+</html>
